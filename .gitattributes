@@ -1,0 +1,5 @@
+# Normalize line endings: LF in the repository, platform-dependent checkout.
+* text=auto
+
+# Binary resources — never normalize or diff.
+*.odt binary

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Event
+metadata:
+  name: event-6
+  namespace: test-namespace
+  creationTimestamp: "2026-09-10T10:00:06Z"
+firstTimestamp: "2026-09-10T10:00:06Z"
+lastTimestamp: "2026-09-10T10:00:06Z"
+reason: Failed
+message: "Failed to pull image registry.redhat.io/test:latest"
+type: Warning
+involvedObject:
+  kind: Pod
+  name: test-pod-7
+  namespace: test-namespace

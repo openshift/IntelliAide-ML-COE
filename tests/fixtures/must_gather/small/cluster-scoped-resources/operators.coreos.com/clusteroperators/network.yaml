@@ -1,0 +1,14 @@
+apiVersion: operators.coreos.com/v1
+kind: ClusterOperator
+metadata:
+  name: network
+status:
+  conditions:
+  - type: Available
+    status: "False"
+    reason: Degraded
+    message: "Network operator degraded due to configuration error"
+  - type: Degraded
+    status: "True"
+  - type: Progressing
+    status: "False"

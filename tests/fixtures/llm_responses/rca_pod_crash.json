@@ -1,0 +1,59 @@
+{
+  "root_cause": "Pods in namespace test-namespace are failing due to ImagePullBackOff caused by authentication failure when pulling images from registry.redhat.io",
+  "evidence": [
+    "Pod status shows 'ImagePullBackOff' reason in containerStatuses",
+    "Events show repeated 'Failed to pull image' messages",
+    "Container logs show 'authentication required' errors",
+    "3 out of 10 pods in test-namespace are in Failed state",
+    "All failed pods are attempting to pull from registry.redhat.io/test:latest"
+  ],
+  "recommendations": [
+    {
+      "priority": "high",
+      "action": "Verify registry credentials are configured in the cluster",
+      "details": "Check if image pull secrets exist in the test-namespace and are properly configured with valid credentials for registry.redhat.io"
+    },
+    {
+      "priority": "high",
+      "action": "Check if image pull secrets are attached to service accounts",
+      "details": "Ensure the service account used by the pods has the imagePullSecrets field configured"
+    },
+    {
+      "priority": "medium",
+      "action": "Confirm the image tag exists in the registry",
+      "details": "Verify that registry.redhat.io/test:latest is a valid and accessible image"
+    },
+    {
+      "priority": "medium",
+      "action": "Verify network connectivity to registry.redhat.io",
+      "details": "Test network connectivity from worker nodes to the registry to rule out network issues"
+    }
+  ],
+  "affected_resources": [
+    {
+      "type": "Pod",
+      "namespace": "test-namespace",
+      "name": "test-pod-1",
+      "status": "Failed"
+    },
+    {
+      "type": "Pod",
+      "namespace": "test-namespace",
+      "name": "test-pod-2",
+      "status": "Failed"
+    },
+    {
+      "type": "Pod",
+      "namespace": "test-namespace",
+      "name": "test-pod-3",
+      "status": "Failed"
+    }
+  ],
+  "severity": "high",
+  "impact": "30% of pods in test-namespace are unable to start",
+  "timeline": {
+    "first_occurrence": "2026-09-10T10:00:01Z",
+    "last_occurrence": "2026-09-10T10:00:03Z",
+    "duration": "ongoing"
+  }
+}

@@ -1,0 +1,5 @@
+2026-09-10T10:00:010Z INFO Starting application
+2026-09-10T10:00:010Z ERROR Failed to pull image: authentication required
+2026-09-10T10:00:010Z WARN Retrying in 10s
+2026-09-10T10:00:010Z ERROR ImagePullBackOff: registry.redhat.io/test:latest
+2026-09-10T10:00:010Z INFO Back-off pulling image "registry.redhat.io/test:latest"

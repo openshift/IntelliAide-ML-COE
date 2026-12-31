@@ -1,0 +1,270 @@
+pipeline:
+  # Default sample so `python main.py` works without extra flags (onboarding / demos).
+  input_file: "sample_events.yaml"         # single file or glob pattern
+  # input_files:                           # list of files / glob patterns
+  #   - "must-gather/*/namespaces/*/core/events.yaml"
+  #   - "extra-events.yaml"
+  output_dir: "output/"
+  # collection_id: "must-gather-20250101"   # optional; else derived from path
+  # cluster_id: "prod-cluster-1"            # optional prefix on entity_key
+
+# Cluster-scoped resource files (Step 0 fetch -> Step 1 cluster-state parse).
+# Adds node and cluster level entries alongside the namespaced events:
+#   cluster-scoped-resources/core/nodes/*.yaml
+#   cluster-scoped-resources/config.openshift.io/clusterversions.yaml
+#   cluster-scoped-resources/config.openshift.io/clusteroperators.yaml
+#   cluster-scoped-resources/machineconfiguration.openshift.io/machineconfigpools/*.yaml
+cluster_state:
+  enabled: true
+  # archive_root: ""   # optional; else derived from event source paths
+  # Also fetch namespaced workload snapshots (namespaces/*/core/pods.yaml,
+  # apps/replicasets.yaml, apps/deployments.yaml, apps/daemonsets.yaml,
+  # apps/statefulsets.yaml, batch/jobs.yaml, batch/cronjobs.yaml) for the
+  # verified ownership index. Without them, pod ownership is unknown:
+  # grouping shows one card per pod and supersession never fires.
+  namespaced_resources: true
+
+step1_parse:
+  dedup_mode: none                        # none | per_collection_event_uid
+  extract_fields:
+    - namespace
+    - type
+    - reason
+    - message
+    - count
+    - involvedObject
+    - source               # component + host that generated the event
+    - firstTimestamp
+    - lastTimestamp
+    - eventTime            # events.k8s.io/v1 primary timestamp
+    - action               # what action was taken
+    - series               # recurring event count + lastObservedTime
+    - related              # secondary object reference
+
+step2_features:
+  mask_uuids: true
+  mask_ips: true
+  mask_numeric_ids: true
+
+  # Kinds with no namespace of their own. Their entity_key uses a fixed
+  # "cluster" scope and an authoritative UID, so events reported from
+  # different namespaces resolve to one entity instead of several.
+  cluster_scoped_kinds:
+    - Node
+    - ClusterVersion
+    - ClusterOperator
+    - MachineConfigPool
+
+step3_entity:
+  group_by_kinds:
+    - Pod
+    - Node
+    - PersistentVolumeClaim
+    - ClusterVersion
+    - ClusterOperator
+    - MachineConfigPool
+    # Workload kinds: their events (SuccessfulCreate, FailedCreate, ...)
+    # were previously filtered out here, which hid ReplicaSet/Deployment
+    # level failures and made ownership resolution impossible downstream.
+    - ReplicaSet
+    - Deployment
+    - StatefulSet
+    - DaemonSet
+    - Job
+    - CronJob
+  # workload_name_patterns:                 # regex; default strips -kf-N / -N suffix
+  #   - "-kf-\\d+$"
+    # OpenShift kinds -- uncomment as needed:
+    # - ClusterOperator
+    # - MachineSet
+    # - MachineConfig
+    # - Route
+    # - Build
+    # - DeploymentConfig
+
+step4_cluster:
+  method: "hybrid"          # drain3 | hdbscan | hybrid (library default: hybrid)
+  drain3:
+    sim_th: 0.3
+    depth: 4
+    max_children: 100
+  hdbscan:
+    min_cluster_size: 5
+    tfidf_max_features: 500
+    # "hdbscan" needs the optional extra: pip install 'intelliaide[hdbscan]'
+
+step5_merge:
+  # no user-facing options needed for POC
+
+step6_chains:
+  method: "sequence_mining"  # n-gram frequency mining (library default)
+  sequence_mining:
+    ngram_sizes: [2, 3]       # bigrams + trigrams
+    min_support: 2            # min entities exhibiting an n-gram
+    top_k_ngrams: 20          # keep top-K n-grams for canonical build
+
+step7_combine:
+  format: "json"            # json | csv
+  wrap_metadata: true       # legacy flag; severity output always includes metadata block
+  include_investigate: true  # include 'investigate' tier in final output
+  include_normal: true       # include 'normal' tier in final output
+
+  # If true, hard-failure entities that end with a positive Normal step
+  # (happy ending) are downgraded from requires_attention → normal.
+  suppress_recovered_hard_failures: true
+
+  # If true, requires_attention pods superseded by a healthy sibling
+  # (same workload revision or later installer revision) move to normal.
+  suppress_superseded_siblings: true
+
+  # Terminal warnings eligible for sibling supersession (never Started).
+  supersede_terminal_reasons:
+    - FailedScheduling
+    - FailedMount
+    - BackOff
+    - StaticPodInstallerFailed
+
+  # Hard failure reasons → requires_attention tier
+  hard_failure_reasons:
+    - Failed
+    - FailedScheduling
+    - BackOff
+    - FailedMount
+    - FailedAttachVolume
+    - FailedCreatePodSandBox
+    - FailedPreStopHook
+    - FailedCreate
+    - ErrorAddingResource
+    - ErrorUpdatingResource
+    - Preempted
+    - FailedToRetrieveImagePullSecret
+    - ErrImagePull
+    - ImagePullBackOff
+    - ExceededQuota
+    - ProvisioningFailed
+    - FailedGetScale
+    - FailedComputeMetrics
+    - StaticPodInstallerFailed
+    # Node and cluster level faults
+    - ClusterOperatorDegraded
+    - ClusterOperatorUnavailable
+    - ClusterVersionFailing
+    - MachineConfigPoolDegraded
+    - NodeNotReadyTransition
+    - NodeMemoryPressure
+    - NodeDiskPressure
+    - NodePIDPressure
+    - NodeNetworkUnavailable
+    # Upgrade reasons carry a version suffix; the stem is matched.
+    - ClusterUpgradePartial
+    - ClusterNotUpgradeable
+
+  # Teardown noise: suppress Warning events that follow a terminal lifecycle step
+  lifecycle_terminal_reasons:
+    - Killing
+    - TerminationStart
+    - Killed
+    - TerminationPreShutdownHooksFinished
+    - TerminationMinimalShutdownDurationFinished
+    - TerminationStoppedServing
+    - Drain
+    - Cordon
+    - ShutdownInitiated
+    # A restart makes the node briefly unreachable; warnings that follow
+    # are expected teardown noise rather than independent faults.
+    - Reboot
+    - OSUpdateStarted
+
+  warnings_ignore_after_terminal:
+    - Unhealthy
+    - ProbeError
+
+  # Happy ending: downgrade investigate/requires_attention → normal
+  # when chain ends with a positive Normal-type reason.
+  happy_ending_positive_reasons:
+    - Started
+    - Pulled
+    - Created
+    - Scheduled
+    - ConnectivityRestored
+    - Uncordon
+    - NodeDone
+    - NodeReady
+    - CertificateUpdated
+    - CSRApproval
+    - TerminationGracefulTerminationFinished
+    - FeatureGatesInitialized
+    - CreatedSCCRanges
+    - SuccessfulAttachVolume
+    - RegisteredNode
+    - NodeHasSufficientMemory
+    - NodeHasNoDiskPressure
+    - NodeHasSufficientPID
+    - NodeAllocatableEnforced
+    - StaticPodInstallerCompleted
+    - Synced
+    - ProvisioningSucceeded
+    - Starting
+    - ConfigDriftMonitorStarted
+    # Node and cluster level recovery
+    - NodeReadyTransition
+    - MachineConfigPoolUpdated
+    - MachineConfigPoolNotDegraded
+    - ClusterOperatorNotDegraded
+    - ClusterOperatorAvailable
+    - ClusterVersionNotFailing
+    - NodeNetworkAvailable
+    - OSUpgradeApplied
+    - ClusterUpgradeCompleted   # version suffix stripped before matching
+
+  # Warnings that report a specific condition still being true in the
+  # snapshot. These clear only on their matching counter-condition, never
+  # on a generic positive step: a node can be Ready while memory pressure
+  # persists, so NodeReadyTransition must not downgrade NodeMemoryPressure,
+  # and Starting must not downgrade NodeNotReadyTransition.
+  # MachineConfigPoolDegraded clears on MachineConfigPoolNotDegraded (the
+  # snapshot shows no degradation) -- a later Updated condition does not
+  # reconcile degraded machines still present in the same snapshot.
+  # Set to {} to fall back to the generic happy-ending behaviour.
+  condition_recovery_reasons:
+    NodeMemoryPressure: [NodeHasSufficientMemory]
+    NodeDiskPressure: [NodeHasNoDiskPressure]
+    NodePIDPressure: [NodeHasSufficientPID]
+    NodeNetworkUnavailable: [NodeNetworkAvailable, ConnectivityRestored]
+    NodeNotReadyTransition: [NodeReadyTransition]
+    NodeCordoned: [Uncordon]
+    ClusterOperatorDegraded: [ClusterOperatorNotDegraded]
+    ClusterOperatorUnavailable: [ClusterOperatorAvailable]
+    ClusterVersionFailing: [ClusterVersionNotFailing]
+    MachineConfigPoolDegraded: [MachineConfigPoolNotDegraded]
+
+# Step 8 -- summary lists written into chronology_chains.json next to the
+# three tiers: warnings_to_review, node_operations, cascades and
+# suppressed_count. Thresholds that used to be hardcoded in the Pendrive
+# report adapter live here, next to the severity rules they combine with.
+step8_summarise:
+  node_episode_gap_minutes: 60    # quiet gap that splits node episodes
+  cascade_window_minutes: 10      # first_seen gap that keeps pods in one cascade
+  cascade_min_pods: 2             # entities needed for a cascade entry
+  sustained_warning_threshold: 20 # noise-only entities above this are shown
+  # Node bookkeeping: always routine for node_operations.
+  routine_node_reasons:
+    - NodeAllocatableEnforced
+    - RegisteredNode
+    - ConfigDriftMonitorStarted
+    - ConfigDriftMonitorStopped
+    - AddSigtermProtection
+    - RemoveSigtermProtection
+  # A pressure-clearing report is routine only when the pressure did not
+  # start in the same episode; otherwise it is the recovery.
+  pressure_cleared_by:
+    NodeDiskPressure: [NodeHasNoDiskPressure]
+    NodeMemoryPressure: [NodeHasSufficientMemory]
+    NodePIDPressure: [NodeHasSufficientPID]
+
+step9_reports:
+  export_html: true          # chronology_report.html (summary of full step 7 JSON)
+  export_ra_pods_json: true  # chronology_chains_ra_pods.json (requires_attention Pods)
+  html_kind: all             # resource scope in HTML (Pod, Node, PVC, or all)
+  html_samples: 2            # investigate/normal sample rows in HTML
+  # html_title: null         # default: COE chronology — {session_id}

@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: test-pod-1
+  namespace: test-namespace
+  creationTimestamp: "2026-09-10T10:00:01Z"
+spec:
+  containers:
+  - name: main
+    image: registry.redhat.io/test:latest
+    imagePullPolicy: Always
+status:
+  phase: Failed
+  conditions:
+  - type: Ready
+    status: "False"
+    reason: ImagePullBackOff
+  containerStatuses:
+  - name: main
+    ready: false
+    restartCount: 5
+    state:
+      waiting:
+        reason: ImagePullBackOff

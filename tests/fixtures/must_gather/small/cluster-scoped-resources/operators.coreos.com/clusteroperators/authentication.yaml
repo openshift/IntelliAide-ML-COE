@@ -1,0 +1,12 @@
+apiVersion: operators.coreos.com/v1
+kind: ClusterOperator
+metadata:
+  name: authentication
+status:
+  conditions:
+  - type: Available
+    status: "True"
+  - type: Degraded
+    status: "False"
+  - type: Progressing
+    status: "False"

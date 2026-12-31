@@ -1,0 +1,255 @@
+apiVersion: v1
+kind: EventList
+items:
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: my-pod.17a1b2c3
+      namespace: default
+      creationTimestamp: "2026-09-24T08:00:00Z"
+    involvedObject:
+      kind: Pod
+      name: my-pod-abc123
+      namespace: default
+      uid: "550e8400-e29b-41d4-a716-446655440000"
+    reason: Scheduled
+    message: "Successfully assigned default/my-pod-abc123 to node-1"
+    type: Normal
+    count: 1
+    firstTimestamp: "2026-09-24T08:00:00Z"
+    lastTimestamp: "2026-09-24T08:00:00Z"
+
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: my-pod.17a1b2c4
+      namespace: default
+    involvedObject:
+      kind: Pod
+      name: my-pod-abc123
+      namespace: default
+      uid: "550e8400-e29b-41d4-a716-446655440000"
+    reason: Pulling
+    message: "Pulling image registry.example.com/app:v2.1.0"
+    type: Normal
+    count: 1
+    firstTimestamp: "2026-09-24T08:00:05Z"
+    lastTimestamp: "2026-09-24T08:00:05Z"
+
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: my-pod.17a1b2c5
+      namespace: default
+    involvedObject:
+      kind: Pod
+      name: my-pod-abc123
+      namespace: default
+      uid: "550e8400-e29b-41d4-a716-446655440000"
+    reason: Pulled
+    message: "Successfully pulled image registry.example.com/app:v2.1.0 in 3.2s"
+    type: Normal
+    count: 1
+    firstTimestamp: "2026-09-24T08:00:08Z"
+    lastTimestamp: "2026-09-24T08:00:08Z"
+
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: my-pod.17a1b2c6
+      namespace: default
+    involvedObject:
+      kind: Pod
+      name: my-pod-abc123
+      namespace: default
+    reason: Started
+    message: "Started container app"
+    type: Normal
+    count: 1
+    firstTimestamp: "2026-09-24T08:00:09Z"
+    lastTimestamp: "2026-09-24T08:00:09Z"
+
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: my-pod.17a1b2c7
+      namespace: default
+    involvedObject:
+      kind: Pod
+      name: my-pod-abc123
+      namespace: default
+    reason: Unhealthy
+    message: "Readiness probe failed: HTTP probe failed with statuscode: 503"
+    type: Warning
+    count: 5
+    firstTimestamp: "2026-09-24T08:01:00Z"
+    lastTimestamp: "2026-09-24T08:03:00Z"
+
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: my-pod.17a1b2c8
+      namespace: default
+    involvedObject:
+      kind: Pod
+      name: my-pod-abc123
+      namespace: default
+    reason: BackOff
+    message: "Back-off restarting failed container"
+    type: Warning
+    count: 3
+    firstTimestamp: "2026-09-24T08:05:00Z"
+    lastTimestamp: "2026-09-24T08:10:00Z"
+
+  # Second pod with similar pattern
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: other-pod.a1
+      namespace: kube-system
+    involvedObject:
+      kind: Pod
+      name: coredns-pod-xyz789
+      namespace: kube-system
+    reason: Scheduled
+    message: "Successfully assigned kube-system/coredns-pod-xyz789 to node-2"
+    type: Normal
+    count: 1
+    firstTimestamp: "2026-09-24T07:55:00Z"
+    lastTimestamp: "2026-09-24T07:55:00Z"
+
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: other-pod.a2
+      namespace: kube-system
+    involvedObject:
+      kind: Pod
+      name: coredns-pod-xyz789
+      namespace: kube-system
+    reason: Pulling
+    message: "Pulling image registry.k8s.io/coredns:v1.11.1"
+    type: Normal
+    count: 1
+    firstTimestamp: "2026-09-24T07:55:05Z"
+    lastTimestamp: "2026-09-24T07:55:05Z"
+
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: other-pod.a3
+      namespace: kube-system
+    involvedObject:
+      kind: Pod
+      name: coredns-pod-xyz789
+      namespace: kube-system
+    reason: Pulled
+    message: "Successfully pulled image registry.k8s.io/coredns:v1.11.1 in 2.1s"
+    type: Normal
+    count: 1
+    firstTimestamp: "2026-09-24T07:55:07Z"
+    lastTimestamp: "2026-09-24T07:55:07Z"
+
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: other-pod.a4
+      namespace: kube-system
+    involvedObject:
+      kind: Pod
+      name: coredns-pod-xyz789
+      namespace: kube-system
+    reason: Started
+    message: "Started container coredns"
+    type: Normal
+    count: 1
+    firstTimestamp: "2026-09-24T07:55:08Z"
+    lastTimestamp: "2026-09-24T07:55:08Z"
+
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: other-pod.a5
+      namespace: kube-system
+    involvedObject:
+      kind: Pod
+      name: coredns-pod-xyz789
+      namespace: kube-system
+    reason: Unhealthy
+    message: "Liveness probe failed: dial tcp 10.0.0.5:8080 connection refused"
+    type: Warning
+    count: 2
+    firstTimestamp: "2026-09-24T07:56:00Z"
+    lastTimestamp: "2026-09-24T07:57:00Z"
+
+  # Node event
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: node-1.n1
+      namespace: ""
+    involvedObject:
+      kind: Node
+      name: node-1
+    reason: NodeNotReady
+    message: "Node node-1 status is now: NodeNotReady"
+    type: Warning
+    count: 1
+    firstTimestamp: "2026-09-24T08:04:30Z"
+    lastTimestamp: "2026-09-24T08:04:30Z"
+
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: node-1.n2
+      namespace: ""
+    involvedObject:
+      kind: Node
+      name: node-1
+    reason: NodeReady
+    message: "Node node-1 status is now: NodeReady"
+    type: Normal
+    count: 1
+    firstTimestamp: "2026-09-24T08:12:00Z"
+    lastTimestamp: "2026-09-24T08:12:00Z"
+
+  # events.k8s.io/v1 format (uses regarding/note/series instead of involvedObject/message/count)
+  - apiVersion: events.k8s.io/v1
+    kind: Event
+    metadata:
+      name: my-pod.sched-event
+      namespace: default
+    regarding:
+      kind: Pod
+      name: my-pod-abc123
+      namespace: default
+      uid: "550e8400-e29b-41d4-a716-446655440000"
+    reason: FailedScheduling
+    note: "0/3 nodes are available: 3 Insufficient memory. preemption: 0/3 nodes are available."
+    type: Warning
+    eventTime: "2026-09-24T07:59:50Z"
+    reportingController: default-scheduler
+    reportingInstance: default-scheduler-node-1
+    action: Scheduling
+    series:
+      count: 4
+      lastObservedTime: "2026-09-24T08:00:00Z"
+
+  # OpenShift-specific: ClusterOperator event with source.component
+  - apiVersion: v1
+    kind: Event
+    metadata:
+      name: authentication.op1
+      namespace: openshift-authentication
+    involvedObject:
+      kind: ClusterOperator
+      name: authentication
+      apiVersion: config.openshift.io/v1
+    source:
+      component: cluster-authentication-operator
+    reason: OperatorDegraded
+    message: "OAuthServerRouteEndpointAccessibleControllerDegraded: route not admitted"
+    type: Warning
+    count: 12
+    firstTimestamp: "2026-09-24T07:50:00Z"
+    lastTimestamp: "2026-09-24T08:10:00Z"

@@ -1,0 +1,73 @@
+{
+  "chronology": {
+    "events": [
+      {
+        "timestamp": "2026-09-10T10:00:01Z",
+        "type": "pod_created",
+        "resource": "test-namespace/test-pod-1",
+        "description": "Pod test-pod-1 created in test-namespace",
+        "severity": "info"
+      },
+      {
+        "timestamp": "2026-09-10T10:00:01Z",
+        "type": "image_pull_started",
+        "resource": "test-namespace/test-pod-1",
+        "description": "Started pulling image registry.redhat.io/test:latest",
+        "severity": "info"
+      },
+      {
+        "timestamp": "2026-09-10T10:00:01Z",
+        "type": "image_pull_failed",
+        "resource": "test-namespace/test-pod-1",
+        "description": "Failed to pull image: authentication required",
+        "severity": "error"
+      },
+      {
+        "timestamp": "2026-09-10T10:00:01Z",
+        "type": "backoff_started",
+        "resource": "test-namespace/test-pod-1",
+        "description": "Back-off pulling image registry.redhat.io/test:latest",
+        "severity": "warning"
+      },
+      {
+        "timestamp": "2026-09-10T10:00:02Z",
+        "type": "pod_created",
+        "resource": "test-namespace/test-pod-2",
+        "description": "Pod test-pod-2 created in test-namespace",
+        "severity": "info"
+      },
+      {
+        "timestamp": "2026-09-10T10:00:02Z",
+        "type": "image_pull_failed",
+        "resource": "test-namespace/test-pod-2",
+        "description": "Failed to pull image: authentication required",
+        "severity": "error"
+      },
+      {
+        "timestamp": "2026-09-10T10:00:03Z",
+        "type": "pod_created",
+        "resource": "test-namespace/test-pod-3",
+        "description": "Pod test-pod-3 created in test-namespace",
+        "severity": "info"
+      },
+      {
+        "timestamp": "2026-09-10T10:00:03Z",
+        "type": "image_pull_failed",
+        "resource": "test-namespace/test-pod-3",
+        "description": "Failed to pull image: authentication required",
+        "severity": "error"
+      },
+      {
+        "timestamp": "2026-09-10T10:00:04Z",
+        "type": "pod_created",
+        "resource": "test-namespace/test-pod-4",
+        "description": "Pod test-pod-4 created and started successfully",
+        "severity": "info"
+      }
+    ],
+    "timeline_summary": "Multiple pods in test-namespace failed to start between 10:00:01Z and 10:00:03Z due to repeated image pull authentication failures. Pattern shows consistent authentication errors for registry.redhat.io.",
+    "pattern_detected": "image_pull_authentication_failure",
+    "affected_count": 3,
+    "total_events": 9
+  }
+}

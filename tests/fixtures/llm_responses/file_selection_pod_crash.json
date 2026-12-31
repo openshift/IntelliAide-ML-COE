@@ -1,0 +1,17 @@
+{
+  "analysis": "Based on the user query about pod crashes and ImagePullBackOff issues, I should examine pod YAMLs, events, and container logs to identify the authentication failure.",
+  "files": [
+    "namespaces/test-namespace/core/pods/pod-1.yaml",
+    "namespaces/test-namespace/core/pods/pod-2.yaml",
+    "namespaces/test-namespace/core/pods/pod-3.yaml",
+    "namespaces/test-namespace/core/events/event-1.yaml",
+    "namespaces/test-namespace/core/events/event-2.yaml",
+    "namespaces/test-namespace/core/events/event-3.yaml",
+    "namespaces/test-namespace/logs/test-pod-1-main.log",
+    "namespaces/test-namespace/logs/test-pod-2-main.log",
+    "namespaces/test-namespace/logs/test-pod-3-main.log"
+  ],
+  "reasoning": "These files contain evidence of ImagePullBackOff errors and authentication failures. The pod YAMLs show the failed state, events show the failure messages, and logs contain detailed error information.",
+  "priority": "high",
+  "confidence": 0.95
+}

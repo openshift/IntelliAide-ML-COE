@@ -1,0 +1,28 @@
+# Pre-commit hooks mirroring the optional openshift-ci pre-commit job
+# (ci-operator config in openshift/release). Ruff's settings live in
+# pyproject.toml ([tool.ruff]); only the hook wiring is declared here.
+# tests/fixtures holds test *data* (including intentionally odd files),
+# so mutating hooks and content checks skip it.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^tests/fixtures/
+      - id: end-of-file-fixer
+        exclude: ^tests/fixtures/
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+        exclude: ^tests/fixtures/
+      - id: check-json
+        exclude: ^tests/fixtures/
+      - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: debug-statements
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.10
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

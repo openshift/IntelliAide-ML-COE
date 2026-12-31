@@ -1,0 +1,119 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "intelliaide"
+version = "0.1.0"
+description = "IntelliAide — AI-powered Root Cause Analysis for OpenShift must-gather data"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31.0",
+    "PyYAML>=6.0.0",
+    "google-auth>=2.20.0",
+    "drain3>=0.9.11",
+    "odfpy>=1.4.1",
+]
+
+[project.optional-dependencies]
+export = [
+    "fpdf2>=2.7.0",
+    "matplotlib>=3.8.0",
+    "Pillow>=10.0.0",
+    "python-docx>=1.1.0",
+]
+api = [
+    "fastapi>=0.109.0",
+    "uvicorn[standard]>=0.27.0",
+    "python-multipart>=0.0.6",
+]
+k8s = [
+    "kubernetes>=28.1.0",
+]
+# COE step 4 "hdbscan" branch. The default pipeline runs the "hybrid"
+# branch, which needs only drain3 (a core dependency), so these stay
+# optional; branch_b_hdbscan raises ImportError when selected without them.
+hdbscan = [
+    "scikit-learn>=1.0",
+    "hdbscan>=0.8.29",
+    "numpy>=1.21",
+]
+# Development / CI tooling. The openshift-ci unit job installs this extra
+# before running `make test` (see the ci-operator config in openshift/release).
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.6",
+    "pre-commit>=3.5",
+    "build>=1.0",
+]
+all = [
+    "intelliaide[export,api,k8s,hdbscan]",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/intelliaide"]
+
+# =============================================================================
+# PEP 8 Tooling Configuration for the intelliaide package
+# =============================================================================
+# Formatters: black (via ruff format) — line-length 88, Python 3.11
+# Linter: ruff — pycodestyle (E/W), pyflakes (F), isort (I)
+#
+# E501 (line-too-long) is intentionally excluded:
+#   black handles code line wrapping; remaining long lines are inside
+#   multi-line string literals (LLM prompt templates) and inline comments
+#   where wrapping would alter prompt content sent to external APIs.
+# E402 (module-import-not-at-top) is intentionally excluded:
+#   Several entrypoints (api.py, worker.py, chat_ui.py, orchestrator_agent.py)
+#   manipulate sys.path before imports — required until library packaging
+#   eliminates the need for runtime path injection.
+# =============================================================================
+
+[tool.black]
+line-length = 88
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I"]
+ignore = [
+    "E501",  # line-too-long — handled by black for code; prompts/comments are exempt
+    "E402",  # module-import-not-at-top — sys.path setup required before imports
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+
+[tool.isort]
+profile = "black"
+line_length = 88
+known_third_party = [
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "kubernetes",
+    "requests",
+    "yaml",
+    "google",
+    "drain3",
+    "odf",
+    "fpdf",
+    "matplotlib",
+    "PIL",
+    "docx",
+]
+
+[tool.pytest.ini_options]
+markers = [
+    "real_llm: tests that call real LLM APIs (Vertex AI, Anthropic, etc.)",
+    "slow: slow tests that take > 30 seconds",
+    "expensive: tests that cost money (real API calls)",
+]

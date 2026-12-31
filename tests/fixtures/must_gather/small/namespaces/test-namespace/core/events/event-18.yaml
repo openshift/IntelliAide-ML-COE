@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Event
+metadata:
+  name: event-18
+  namespace: test-namespace
+  creationTimestamp: "2026-09-10T10:00:18Z"
+firstTimestamp: "2026-09-10T10:00:18Z"
+lastTimestamp: "2026-09-10T10:00:18Z"
+reason: Started
+message: "Started container"
+type: Normal
+involvedObject:
+  kind: Pod
+  name: test-pod-9
+  namespace: test-namespace
